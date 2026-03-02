@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>연차 유급휴가 발생 스케줄러</title>
+    <style>
+        body { font-family: 'Pretendard', -apple-system, sans-serif; background-color: #f4f7f9; padding: 40px 20px; color: #333; }
+        .container { max-width: 750px; margin: 0 auto; background: white; padding: 35px; border-radius: 12px; box-shadow: 0 5px 25px rgba(0,0,0,0.05); }
+        h2 { text-align: center; color: #1a2a3a; margin-bottom: 30px; }
+        .input-section { display: flex; gap: 12px; justify-content: center; margin-bottom: 35px; background: #fdfdfd; padding: 25px; border: 1px solid #eee; border-radius: 10px; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; }
+        label { font-size: 13px; font-weight: 600; color: #666; }
+        input { padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 15px; }
+        button { align-self: flex-end; padding: 12px 25px; background: #2c3e50; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        table { width: 100%; border-collapse: collapse; margin-top: 25px; border-top: 2px solid #333; }
+        th, td { border: 1px solid #e9ecef; padding: 14px; text-align: center; font-size: 15px; }
+        th { background-color: #f8f9fa; font-weight: 700; }
+        .section-header { background-color: #f1f3f5; font-weight: 800; text-align: left; padding-left: 20px; }
+        .gason-text { color: #d9534f; font-weight: 600; font-size: 13px; }
+        .max-text { color: #007bff; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📋 연차 발생 상세 스케줄</h2>
+    
+    <div class="input-section">
+        <div class="input-group">
+            <label>근로자명</label>
+            <input type="text" id="userName" placeholder="이름 입력" style="width: 130px;">
+        </div>
+        <div class="input-group">
+            <label>입사일자</label>
+            <input type="date" id="joinDate">
+        </div>
+        <button onclick="generateSchedule()">스케줄 생성</button>
+    </div>
+
+    <div id="output"></div>
+</div>
+
+<script>
+    function formatDate(date) {
+        let d = new Date(date);
+        return `${d.getFullYear()}년 ${String(d.getMonth() + 1).padStart(2, '0')}월 ${String(d.getDate()).padStart(2, '0')}일`;
+    }
+
+    function generateSchedule() {
+        const name = document.getElementById('userName').value || "근로자";
+        const joinDateVal = document.getElementById('joinDate').value;
+        
+        if (!joinDateVal) {
+            alert("입사일을 선택해주세요.");
+            return;
+        }
+
+        const joinDate = new Date(joinDateVal);
+        const output = document.getElementById('output');
+        
+        let html = `<h3 style="margin-bottom:15px;">[ ${name} 님 연차 산정 내역 ]</h3>`;
+        html += `<table>
+                    <thead>
+                        <tr>
+                            <th>구분</th>
+                            <th>발생 시점</th>
+                            <th>발생 일수</th>
+                            <th>비고</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+        // 1. 1년 미만
+        html += `<tr class="section-header"><td colspan="4">■ 1년 미만 기간 (매월 개근 시 발생)</td></tr>`;
+        for (let i = 1; i <= 11; i++) {
+            let occDate = new Date(joinDate);
+            occDate.setMonth(joinDate.getMonth() + i);
+            html += `<tr><td>${i}개월 개근</td><td>${formatDate(occDate)}</td><td>1일</td><td>누적 ${i}일</td></tr>`;
+        }
+
+        // 2. 1년 이상 (25일 도달 시점까지 출력)
+        html += `<tr class="section-header"><td colspan="4">■ 1년 이상 기간 (매년 입사일 기준)</td></tr>`;
+        
+        let year = 1;
+        let leaveCount = 0;
+        
+        while (true) {
+            let occDate = new Date(joinDate);
+            occDate.setFullYear(joinDate.getFullYear() + year);
+            
+            leaveCount = 15 + Math.floor((year - 1) / 2);
+            
+            let remark = "";
+            if (year > 1 && year % 2 !== 0 && leaveCount < 25) {
+                remark = `<span class="gason-text">+1일 가산</span>`;
+            }
+
+            // 25일 초과 시 25일로 고정
+            if (leaveCount >= 25) {
+                leaveCount = 25;
+                remark = `<span class="max-text">최대 한도 도달</span>`;
+            }
+            
+            html += `<tr>
+                        <td>근속 ${year}년</td>
+                        <td>${formatDate(occDate)}</td>
+                        <td>${leaveCount}일</td>
+                        <td>${remark}</td>
+                    </tr>`;
+            
+            // 25일에 도달한 후 한 번 더 보여주고 종료 (근속 21~22년차 즈음)
+            if (leaveCount === 25 && (15 + Math.floor(year / 2)) > 25) break;
+            if (year > 30) break; // 무한루프 방지
+            year++;
+        }
+
+        html += `</tbody></table>`;
+        output.innerHTML = html;
+    }
+</script>
+
+</body>
+</html>
